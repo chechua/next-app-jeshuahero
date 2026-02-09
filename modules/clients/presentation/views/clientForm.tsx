@@ -11,41 +11,69 @@ import { SupabaseClientsRepository } from "../../infraestructure/repositories/su
 import { Button } from "@heroui/button";
 import { Customer } from "../../domain/entities/Customer";
 
-interface Props{
+interface Props {
     onClose: () => void;
+    mode: "create" | "edit";
+    initialData?: Customer;
+    onSave?: (updatedCustomer: Customer) => void
 }
 
-export function ClientForm({onClose}: Props) {
-  const [customers, setCustomers] = useState<Customer>({
-    id: undefined,
-    name: "",
-    person: "FISICO",
-    email: "",
-    numberphone: "",
-    rfc: "",
-    address: "",
-    zipcode: ""
-  });
+export function ClientForm({ onClose, mode, initialData, onSave }: Props) {
+    const [customers, setCustomers] = useState<Customer>(
+        initialData ?? {
+            id: undefined,
+            name: "",
+            person: "FISICO",
+            email: "",
+            numberphone: "",
+            rfc: "",
+            address: "",
+            zipcode: ""
+        });
 
     const repo = new SupabaseClientsRepository();
 
     const insertCustomer = async () => {
-  try {
-    const res = await fetch("/api/customers", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(customers),
-    });
+        try {
+            const res = await fetch("/api/customers", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(customers),
+            });
 
-    if (!res.ok) throw new Error("Error al guardar");
+            if (!res.ok) throw new Error("Error al guardar");
 
-    alert("Cliente guardado correctamente");
-    onClose();
-  } catch (error) {
-    console.error(error);
-    alert("Error al guardar cliente");
-  }
-};
+            alert("Cliente guardado correctamente");
+            onSave?.(await res.json());
+            onClose();
+        } catch (error) {
+            console.error(error);
+            alert("Error al guardar cliente");
+        }
+    };
+
+    const updateCustomer = async () => {
+        if (!customers.id) {
+            alert("Error: Cliente no tiene un ID válido");
+            return;
+        }
+
+        try {
+            const res = await fetch(`/api/customers/${customers.id}`, {
+                method: "PUT",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(customers),
+            });
+
+            if (!res.ok) throw new Error("Error al actualizar");
+
+            alert("Cliente actualizado correctamente");
+            onClose();
+        } catch (error) {
+            console.error(error);
+            alert("Error al actualizar cliente");
+        }
+    };
 
     return (
         <section>
@@ -62,18 +90,18 @@ export function ClientForm({onClose}: Props) {
             />
 
             <div
-            className="m-8"
+                className="m-8"
             >
-            <label>Tipo de persona</label>
-            <select
-                value={customers.person}
-                onChange={(e) =>
-                    setCustomers({ ...customers, person: e.target.value as "FISICO" | "MORAL" })
-                }
-            >
-                <option value="FISICO">Físico</option>
-                <option value="MORAL">Moral</option>
-            </select>
+                <label>Tipo de persona</label>
+                <select
+                    value={customers.person}
+                    onChange={(e) =>
+                        setCustomers({ ...customers, person: e.target.value as "FISICO" | "MORAL" })
+                    }
+                >
+                    <option value="FISICO">Físico</option>
+                    <option value="MORAL">Moral</option>
+                </select>
             </div>
 
             <label>Email</label>
@@ -129,7 +157,12 @@ export function ClientForm({onClose}: Props) {
                 onChange={(e) => setCustomers({ ...customers, zipcode: e.target.value })}
             />
 
-            <Button onClick={insertCustomer}>Guardar cliente</Button>
+            <Button
+                color="primary"
+                onClick={mode === "create" ? insertCustomer : updateCustomer}
+            >
+                {mode === "create" ? "Guardar cliente" : "Actualizar cliente"}
+            </Button>
         </section>
     );
 }

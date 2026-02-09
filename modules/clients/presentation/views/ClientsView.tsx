@@ -36,6 +36,12 @@ export function ClientsView({ clients }: Props) {
 
     const [selectedClientName, setSelectedClientName] = useState("")
 
+    const [selectedClient, setSelectedClient] = useState<Customer | null>(null)
+
+    const [formMode, setFormMode] = useState<"create" | "edit">("create")
+
+    const [clientList, setClientList] = useState<Customer[]>(clients);
+
     const { isOpen: isOpenInsert, onOpen: onOpenInsert, onOpenChange: onOpenChangeInsert } = useDisclosure()
 
     const renderCell = useCallback((client: Customer, columnKey: Key) => {
@@ -52,6 +58,11 @@ export function ClientsView({ clients }: Props) {
                     <div>
                         <Button
                             color="success"
+                            onPress={() => {
+                                setSelectedClient(client)
+                                setFormMode("edit")
+                                onOpenInsert();
+                            }}
                         >
                             Editar
                         </Button>
@@ -83,21 +94,30 @@ export function ClientsView({ clients }: Props) {
 
 
         <div>
-            {/*modal de insertar */}
+            {/*modal de insertar y actualizar*/}
             <Modal isOpen={isOpenInsert} onOpenChange={onOpenChangeInsert}>
                 <ModalContent>
-                    <ModalHeader>Agregar Cliente</ModalHeader>
+                    <ModalHeader>
+                        {formMode === "create" ? "Agregar Cliente" : "Editar Cliente"}
+                    </ModalHeader>
+
                     <ModalBody>
                         <ClientForm
-                            onClose={onOpenChangeInsert} // pasamos prop para cerrar el modal desde ClientForm
+                            onClose={onOpenChangeInsert}
+                            mode={formMode}
+                            initialData={selectedClient ?? undefined}
+                            onSave={(customer) => {
+                                if (formMode === "create") {
+                                    setClientList([...clientList, customer]);
+                                } else {
+                                    setClientList(clientList.map(c => c.id === customer.id ? customer : c));
+                                }
+                            }}
                         />
                     </ModalBody>
+
                     <ModalFooter>
-                        <Button color="primary" 
-                        onPress={onOpenChangeInsert}
-                         >
-                            Cancelar
-                        </Button>
+                        <Button onPress={onOpenChangeInsert}>Cancelar</Button>
                     </ModalFooter>
                 </ModalContent>
             </Modal>
@@ -114,6 +134,9 @@ export function ClientsView({ clients }: Props) {
                                     onClose={onClose}
                                     name={selectedClientName}
                                     InitialId={selectedClientId}
+                                    onDeleted={(id) => {
+                                        setClientList((prev) => prev.filter(c => c.id !== id));
+                                    }}
                                 />
                             </ModalBody>
                             <ModalFooter>
@@ -134,10 +157,12 @@ export function ClientsView({ clients }: Props) {
                 <span>CLIENTES</span>
                 <Button
                     color="primary"
-                    onPress={onOpenInsert}
-                >
-                    Agregar
-                </Button>
+                    onPress={() => {
+                        setSelectedClient(null)
+                        setFormMode("create")
+                        onOpenInsert()
+                    }}
+                > Agregar</Button>
             </div>
 
             {/*tabla o lista de clientes*/}
@@ -149,7 +174,7 @@ export function ClientsView({ clients }: Props) {
                         </TableColumn>
                     )}
                 </TableHeader>
-                <TableBody items={clients}>
+                <TableBody items={clientList}>
                     {(item) => (
                         <TableRow key={item.id}>
                             {(columnKey) => <TableCell>{renderCell(item, columnKey)}</TableCell>}

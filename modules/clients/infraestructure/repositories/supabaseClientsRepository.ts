@@ -67,5 +67,30 @@ export class SupabaseClientsRepository implements ClientsRepository {
         }
     }
 
+    async update(client: Customer): Promise<Customer> {
+    if (!client.id) throw new Error("Cliente no tiene un ID válido");
+
+    const supabase = await createClient();
+
+    const { data, error } = await supabase
+        .from("customers")
+        .update({
+            name: client.name,
+            person: client.person,
+            email: client.email,
+            numberphone: client.numberphone,
+            rfc: client.rfc,
+            address: client.address,
+            zipcode: client.zipcode
+        })
+        .eq("id", client.id)
+        .select()
+        .single();
+
+    if (error) throw error;
+
+    return data;
+}
+
 
 }
